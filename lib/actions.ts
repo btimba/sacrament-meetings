@@ -14,6 +14,13 @@ import {
   updateMeeting as updateMeetingInDb,
 } from '@/lib/meetings-db';
 import type { MeetingInput, SacramentMeeting } from '@/lib/types';
+import { AuthError } from 'next-auth';
+import { auth, signIn, signOut } from '@/auth';
+
+async function requireAdministrator(): Promise<void> {
+  const session = await auth();
+  if (!session?.user) redirect('/login');
+}
 
 function isUniqueViolation(error: unknown): boolean {
   return (
@@ -89,6 +96,7 @@ export async function createMeeting(
   formData: FormData
 ): Promise<MeetingFormState> {
   void previousState;
+  await requireAdministrator();
   const result = validateMeetingForm(formData);
 
   if (!result.valid) {
@@ -109,8 +117,9 @@ export async function createMeeting(
     throw new Error('Failed to create the meeting. Please try again.');
   }
 
+  revalidatePath('/dashboard/meetings');
   revalidatePath('/meetings');
-  redirect('/meetings');
+  redirect('/dashboard/meetings');
 }
 
 export async function updateMeeting(
@@ -119,6 +128,7 @@ export async function updateMeeting(
   formData: FormData
 ): Promise<MeetingFormState> {
   void previousState;
+  await requireAdministrator();
   if (!isValidMeetingId(id)) notFound();
 
   const result = validateMeetingForm(formData);
@@ -143,12 +153,14 @@ export async function updateMeeting(
 
   if (!meeting) notFound();
 
+  revalidatePath('/dashboard/meetings');
   revalidatePath('/meetings');
   revalidatePath(`/meetings/${id}`);
-  redirect('/meetings');
+  redirect('/dashboard/meetings');
 }
 
 export async function deleteMeetingAction(id: number): Promise<void> {
+  await requireAdministrator();
   if (!isValidMeetingId(id)) notFound();
 
   let deleted: boolean;
@@ -161,7 +173,37 @@ export async function deleteMeetingAction(id: number): Promise<void> {
 
   if (!deleted) notFound();
 
+  revalidatePath('/dashboard/meetings');
   revalidatePath('/meetings');
   revalidatePath(`/meetings/${id}`);
-  redirect('/meetings');
+  redirect('/dashboard/meetings');
+}
+
+export async function authenticate(
+  _prevState: string | undefined,
+  formData: FormData,
+): Promise<string | undefined> {
+  try {
+    await signIn('credentials', {
+      email: formData.get('email'),
+      password: formData.get('password'),
+      redirectTo: '/dashboard/meetings',
+    });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      switch (error.type) {
+        case 'CredentialsSignin':
+          return 'Invalid email or password.';
+        default:
+          return 'Something went wrong.';
+      }
+    }
+    throw error;
+  }
+
+  return undefined;
+}
+
+export async function signOutAction(): Promise<void> {
+  await signOut({ redirectTo: '/' });
 }

@@ -1,13 +1,53 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
-import { Suspense } from 'react';
+import { cache, Suspense } from 'react';
 import type { ReactElement } from 'react';
 import { getMeetingById } from '@/lib/meetings-db';
 import PrintMeetingButton from '@/components/PrintMeetingButton';
 
 interface MeetingPageProps {
   params: Promise<{ id: string }>;
+}
+
+const fetchMeetingById = cache(async (id: string) => {
+  if (!/^[1-9]\d*$/.test(id)) return null;
+
+  const meetingId = Number(id);
+  if (!Number.isSafeInteger(meetingId)) return null;
+
+  return getMeetingById(meetingId);
+});
+
+function formatMeetingDate(date: string): string {
+  return new Intl.DateTimeFormat('en', {
+    dateStyle: 'full',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T12:00:00Z`));
+}
+
+export async function generateMetadata({
+  params,
+}: MeetingPageProps): Promise<Metadata> {
+  const { id } = await params;
+  const meeting = await fetchMeetingById(id);
+
+  if (!meeting) {
+    return {
+      title: 'Meeting not found',
+      description: 'The requested sacrament meeting agenda could not be found.',
+    };
+  }
+
+  const meetingType =
+    meeting.meetingType.charAt(0).toUpperCase() + meeting.meetingType.slice(1);
+  const date = formatMeetingDate(meeting.date);
+
+  return {
+    title: `${meetingType} sacrament meeting`,
+    description: `${meetingType} sacrament meeting agenda for ${date}. Presiding: ${meeting.presiding}.`,
+  };
 }
 
 export default function MeetingPage({
@@ -25,23 +65,14 @@ async function MeetingContent({
 }: MeetingPageProps): Promise<ReactElement> {
   await connection();
   const { id } = await params;
-  const meetingId = Number(id);
-
-  if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(meetingId)) {
-    notFound();
-  }
-
-  const meeting = await getMeetingById(meetingId);
+  const meeting = await fetchMeetingById(id);
   if (!meeting) notFound();
 
   return (
     <article className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
       <header className="border-b border-slate-200 pb-6">
         <p className="text-sm font-semibold text-blue-800">
-          {new Intl.DateTimeFormat('en', {
-            dateStyle: 'full',
-            timeZone: 'UTC',
-          }).format(new Date(`${meeting.date}T12:00:00Z`))}
+          {formatMeetingDate(meeting.date)}
         </p>
         <h1 className="mt-2 text-3xl font-bold capitalize tracking-tight text-slate-950">
           {meeting.meetingType} meeting

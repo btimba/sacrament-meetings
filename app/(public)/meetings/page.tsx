@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import MeetingCard from '@/components/MeetingCard';
 import { MeetingSearch } from '@/components/MeetingSearch';
 import Pagination from '@/components/Pagination';
@@ -59,12 +58,6 @@ async function MeetingsList({
               Browse upcoming meeting agendas and details.
             </p>
           </div>
-          <Link
-            href="/meetings/new"
-            className="inline-flex rounded-md bg-blue-800 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
-          >
-            New meeting
-          </Link>
         </div>
       </header>
       <div className="mb-6">

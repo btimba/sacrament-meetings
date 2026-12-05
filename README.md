@@ -1,5 +1,13 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Admin authentication
+
+Copy `.env.example` to `.env.local` and configure `AUTH_SECRET`, `AUTH_EMAIL`,
+`AUTH_NAME`, and `AUTH_PASSWORD_HASH`. The app uses one administrator account;
+there is no public registration. `AUTH_PASSWORD_HASH` must be a bcrypt hash of
+the administrator password. The dashboard is available at
+`/dashboard/meetings`; public meeting pages are read-only.
+
 ## Getting Started
 
 First, run the development server:

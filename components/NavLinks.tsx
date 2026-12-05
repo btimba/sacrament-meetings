@@ -42,10 +42,10 @@ export default function NavLinks({
             key={link.href}
             href={link.href}
             aria-current={isActive ? 'page' : undefined}
-            className={`inline-flex rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+            className={`inline-flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
               isActive
                 ? 'bg-white text-slate-950'
-                : 'text-white hover:bg-slate-800'
+                : 'text-white hover:bg-white/10 focus-visible:bg-white/10'
             }`}
           >
             {link.label}
